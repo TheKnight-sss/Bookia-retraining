@@ -1,0 +1,132 @@
+import 'package:bookia/components/app_bar/app_bar_with_back.dart';
+import 'package:bookia/components/buttons/main_button.dart';
+import 'package:bookia/core/Utils/colors.dart';
+import 'package:bookia/core/constants/app_images.dart';
+import 'package:bookia/core/functions/dialogs.dart';
+import 'package:bookia/core/routes/navigation.dart';
+import 'package:bookia/core/utils/text_styles.dart';
+import 'package:bookia/feature/home/data/models/best_seller_response/product.dart';
+import 'package:bookia/feature/home/presentation/cubit/home_cubit.dart';
+import 'package:bookia/feature/home/presentation/cubit/home_state.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
+
+class DetailsScreen extends StatelessWidget {
+  const DetailsScreen({super.key, required this.book});
+
+  final Product book;
+
+  @override
+  Widget build(BuildContext context) {
+    var cubit = context.read<HomeCubit>();
+    return BlocConsumer<HomeCubit, HomeState>(
+      listener: (context,state) {
+        if (state is HomeLoadingState) {
+                showLoadingDialog(context);
+              } else if (state is HomeSuccessState) {
+                pop(context);
+                showMyDialog(
+                  context,
+                  state.message?? "",
+                  type: DialogType.success,
+                );
+              } else if (state is HomeErrorState) {
+                pop(context);
+                showMyDialog(
+                  context,
+                  type: DialogType.error,
+                  "Failed to add to wishlist",
+                );
+              }
+      },
+      builder: (context, state) {
+        return Scaffold(
+          appBar: AppBarWithBack(
+            action: IconButton(
+              onPressed: () {
+                cubit.addRemoveWishList(productId: book.id ?? 0);
+              },
+              icon: cubit.checkIfWishList(book.id ?? 0)
+                  ? SvgPicture.asset(
+                      AppImages.bookmark,
+                      colorFilter: ColorFilter.mode(
+                        AppColor.primaryColor,
+                        BlendMode.srcIn,
+                      ),
+                    )
+                  : SvgPicture.asset(AppImages.bookmark),
+            ),
+          ),
+          body: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Center(
+                child: Column(
+                  children: [
+                    ClipRect(
+                      child: Hero(
+                        tag: book.id ?? "",
+                        child: CachedNetworkImage(
+                          imageUrl: book.image ?? "",
+                          height: 270,
+                          errorWidget: (context, url, error) {
+                            return Image.asset(
+                              AppImages.welcome,
+                              width: double.infinity,
+                              height: 270,
+                              fit: BoxFit.cover,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    Gap(20),
+                    Text(book.name ?? "", style: TextStyles.stylesize24()),
+                    Gap(10),
+                    Text(
+                      book.category ?? "",
+                      style: TextStyles.stylesize16(),
+                    ),
+                    Gap(20),
+                    Text(
+                      book.description ?? '',
+                      style: TextStyles.stylesize14(),
+                      textAlign: TextAlign.justify,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          bottomNavigationBar: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    "\$ ${book.price}",
+                    style: TextStyles.stylesize16(color: AppColor.darkColor),
+                  ),
+                  Gap(40),
+                  Expanded(
+                    child: MainButton(
+                      text: "Add to Cart",
+                      onPressed: () {},
+
+                      bgColor: AppColor.darkColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
